@@ -7,6 +7,7 @@ Run these in order, from the same working directory. Each stage reads what
 the previous one saved to `Results/`, and writes new files there —
 you never need to keep variables in memory between scripts.
 
+```text
 pipeline/
 ├── stage1_primary_deg_discovery.R   # GSE51373 + serous GSE63885 limma DEGs & Fisher meta-analysis
 ├── stage2_external_validation.py    # validate DEGs in independent cohorts (GSE23554 & GSE30161)
@@ -14,6 +15,7 @@ pipeline/
 ├── stage4_target_prioritization.py  # RCSB PDB & DGIdb scoring to select 1 lead target
 ├── stage5_binder_design/            # structure-based / BindCraft peptide design on Colab GPU
 └── README.md                        # this file
+```
 
 # Significance of each step
 

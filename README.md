@@ -1,69 +1,57 @@
 # Cisplatin-Resistant-Ovarian-Cancer-Drug-Discovery
-Finding the appropriate targets for cisplatin-resistant ovarian cancer patients.
+Finding and prioritizing actionable therapeutic targets for cisplatin-resistant high-grade serous ovarian cancer (HGSOC) patients.
 
-# Cisplatin Resistance Biomarker/Target Pipeline — 5 Stages
+# Cisplatin Resistance Target Discovery Pipeline — 5 Stages
 
 Run these in order, from the same working directory. Each stage reads what
-the previous one saved to `pipeline_outputs/`, and writes new files there —
+the previous one saved to `Results/`, and writes new files there —
 you never need to keep variables in memory between scripts.
 
-```
 pipeline/
-├── stage1_data_acquisition.py       # download GSE47856, QC plots
-├── stage2_deg_analysis.py           # DEGs, volcano plot, heatmap, boxplots
-├── stage3_Cross_validation.py       # validate DEGs in independent GEO cohorts
-├── stage4_tcga_survival.py          # TCGA-OV survival, KM curves, forest plot
-├── stage5_Target_prioritization.py  # Selecting the best target for molecular docking
-└── README.md # this file
-```
+├── stage1_primary_deg_discovery.R   # GSE51373 + serous GSE63885 limma DEGs & Fisher meta-analysis
+├── stage2_external_validation.py    # validate DEGs in independent cohorts (GSE23554 & GSE30161)
+├── stage3_tcga_survival.py          # TCGA-OV clinical survival, KM curves, Cox forest plot
+├── stage4_target_prioritization.py  # RCSB PDB & DGIdb scoring to select 1 lead target
+├── stage5_binder_design/            # structure-based / BindCraft peptide design on Colab GPU
+└── README.md                        # this file
+
 # Significance of each step
 
-Stage 1 — Data acquisition & QC:
-Before trusting any biology, you need to know the data itself is clean. This stage builds the expression matrix and checks for outlier arrays or batch effects (via PCA/correlation heatmap) — skipping it means any downstream signal could just be a scanning artifact rather than real biology.
+Stage 1 — Primary DEG discovery (`GSE51373` & Serous-Filtered `GSE63885`):
+Before trusting any resistance signal, you need clean clinical patient data free of cell-line artifacts or histological subtype confounding. This stage downloads both GPL570 patient cohorts, filters `GSE63885` strictly to serous tumors, normalizes probe intensities, runs `limma` independently per cohort, and ranks directionally concordant genes via Fisher's combined p-value — giving you a reproducible, patient-derived candidate list.
 
-Stage 2 — DEG analysis:
-This answers the most basic question: which genes actually differ between resistant and sensitive cell lines? It's your first, broadest candidate list — necessary but not sufficient on its own, because a gene can be statistically different without being biologically central to resistance.
+Stage 2 — Cross-validation in independent GEO cohorts (`GSE23554` & `GSE30161`):
+Even two discovery datasets can share false positives from chance or cohort-specific quirks. Checking whether your concordant DEGs move in the exact same direction in independent cisplatin-treated (`GSE23554`) and carboplatin/taxol-treated (`GSE30161`) ovarian cohorts is the fastest filter against non-generalizable noise before testing clinical outcomes.
 
-Stage 3 — Cross-validation in independent GEO cohorts:
-A single dataset can produce false positives from chance or dataset-specific quirks. Checking whether your DEGs move in the same direction in other, independent experiments is the cheapest, fastest filter against those false positives — before you invest further analysis in a signal that doesn't replicate.
+Stage 3 — TCGA-OV clinical survival validation:
+Differential expression in resistant tumors shows association, but an actionable therapeutic target must impact actual patient survival. This stage tests whether high expression of your replicated DEGs predicts worse overall or progression-free survival ($HR > 1$) in TCGA-OV patients, separating true clinical drivers from bystander genes.
 
-Stage 4 — TCGA-OV survival validation
-Everything so far comes from cell lines — useful for mechanism, but a 'biomarker' has to mean something in actual patients. This stage tests whether your surviving genes are prognostic for real patient outcomes, which is what separates a cell-culture finding from a clinically meaningful one.
+Stage 4 — Druggability & structural target prioritization:
+After survival validation narrows the list to prognostic drivers, this stage interrogates the RCSB Protein Data Bank (for solved 3D structures) and DGIdb (for chemical/ligand tractability) alongside fold-change and hazard ratios to downsize your candidates to a single lead target for downstream design.
 
-Stage 5 - Target Prioritization
-After performing the survival analysis, the targets were downsized to one target to perform further analysis to find the lead compound.
+Stage 5 — Lead binder/peptide design (Local CPU + Free Google Colab GPU):
+Once the single lead target is locked in, its 3D structure is trimmed to the functional binding interface locally and passed to free Google Colab GPUs (e.g., BindCraft + ColabFold) to design and orthogonally validate selective inhibitors or peptide binders.
 
 ## Before you start
 
-1. `pip install -r requirements.txt` (see bottom of this file)
-2. Download **Supplementary Table 1** from Miow et al. 2014 (Oncogene),
-   save the cell_line + GI50 columns as `miow2014_supplementary_table1.csv`
-   in your working directory.
-3. Run each script **one at a time**, in order. Every script prints
-   "NEXT: run stage*.py" at the end.
+1. Install Python dependencies: `pip install -r requirements.txt`
+2. Install R / Bioconductor packages required for Stage 1: `GEOquery`, `limma`, `hgu133plus2.db`, `AnnotationDbi`, `dplyr`, `stringr`, `ggplot2`
+3. Run each script **one at a time**, in order. Every script saves its outputs cleanly to `Results/` before moving to the next stage.
 
 ## Where everything lands
 
-- Tables  : `"C:\Users\naemi\Documents\Cis-platin\Cisplatin-Resistant-Ovarian-Cancer-Drug-Discovery\Results\Tables"`
-- All plots: `"C:\Users\naemi\Documents\Cis-platin\Cisplatin-Resistant-Ovarian-Cancer-Drug-Discovery\Results\Figures"`
+- Tables : `Results/Tables/` (and `Results/Stage1_DEGs/` for primary R outputs)
+- All plots: `Results/Figures/`
 
 ## requirements.txt
 
-```
-geoparse
+GEOparse
 pandas
 numpy
 scipy
 statsmodels
 matplotlib
 seaborn
-scikit-learn
-PyWGCNA
-networkx
-matplotlib-venn
-boruta
 lifelines
 requests
-mygene
-```
-
+biopython

@@ -46,7 +46,7 @@ Once the single lead target is locked in, its 3D structure is trimmed to the fun
 - All plots: `Results/Figures/`
 
 ## requirements.txt
-
+```text
 GEOparse
 pandas
 numpy
@@ -57,3 +57,5 @@ seaborn
 lifelines
 requests
 biopython
+```
+
